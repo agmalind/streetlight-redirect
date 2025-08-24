@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<!-- Prevent aggressive caching so ENTRY/FORM changes take effect quickly -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+
+<title>Redirecting…</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; padding: 16px; line-height: 1.4 }
+</style>
+<script>
+  // ========= CONFIG (edit these 2 lines only) =========
+  const FORM  = "https://docs.google.com/forms/d/e/1FAIpQLSewdgvRRDO32Ib44id0sQ9u3OTKrjuMaugpRBOnrkgin1O3ZA/viewform";
+  const ENTRY = "entry.549639494"; // your current Light ID field id
+  // =====================================================
+
+  const p = new URLSearchParams(location.search);
+  const id = (p.get("id") || "").trim();
+
+  const target = new URL(FORM);
+  target.searchParams.set("usp", "pp_url");
+  if (id) target.searchParams.set(ENTRY, id);
+
+  // Fast redirect without polluting history
+  location.replace(target.toString());
+</script>
+
+<noscript>
+  JavaScript is required. Open the form:
+  <a id="fallback" href="#">Open form</a>
+  <script>
+    document.getElementById('fallback').href = FORM + "?usp=pp_url";
+  </script>
+</noscript>
