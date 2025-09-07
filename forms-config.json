@@ -1,0 +1,15 @@
+{
+  "defaultDistrict": "GAMPAHA",
+  "forms": {
+    "GAMPAHA": {
+      "url": "https://docs.google.com/forms/d/e/FORM_ID_GAMPAHA/viewform",
+      "entries": {
+        "light": "entry.111111111",
+        "gn": "entry.222222222",
+        "district": "entry.333333333"
+      },
+      "districtLabel": "Gampaha",
+      "gnLabelFormat": "{{name}} ({{code})"
+    }
+  }
+}
