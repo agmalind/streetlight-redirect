@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Streetlight QR Redirect</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; margin: 24px; line-height: 1.45; }
+    .card { max-width: 720px; margin: 0 auto; border: 1px solid #ddd; border-radius: 10px; padding: 18px; }
+    .muted { color: #666; font-size: 0.95em; }
+    code { background: #f7f7f7; padding: 2px 4px; border-radius: 4px; }
+    .err { color: #a40000; }
+    .ok { color: #006400; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="status" class="muted">Preparing redirect…</div>
+    <div id="details" class="mono" style="white-space:pre-wrap; display:none"></div>
+  </div>
+
+  <script>
+  ;(async function () {
+    const CONFIG_URL = 'forms-config.json';
+    const $ = (id) => document.getElementById(id);
+    const show = (id) => ($(id).style.display = 'block');
+    const esc = (s) => String(s == null ? '' : s);
+    const normDistrict = (d) => esc(d).trim().toUpperCase();
+    const nowTs = () => Date.now().toString();
+
+    function buildGnLabel(params, formCfg) {
+      const direct = params.get('gnLabel');
+      if (direct) return direct;
+      const name = params.get('gnName');
+      const code = params.get('gnCode');
+      if (!name && !code) return '';
+      const tmpl = (formCfg && formCfg.gnLabelFormat) || '{{name}} ({{code})';
+      return tmpl.replace('{{name}}', esc(name || '')).replace('{{code}}', esc(code || '')).trim();
+    }
+    function requireTruthy(cond, msg) { if (!cond) throw new Error(msg); }
+    function pickConfig(cfg, districtParam) {
+      const dParam = normDistrict(districtParam || '');
+      const dKey = dParam || normDistrict(cfg.defaultDistrict || '');
+      const block = cfg.forms && cfg.forms[dKey];
+      requireTruthy(block, 'Unknown or missing district mapping: ' + (dParam || '(default)'));
+      requireTruthy(block.url, 'District mapping missing form url');
+      const ent = block.entries || {};
+      requireTruthy(ent.light && ent.gn && ent.district, 'District mapping missing entries.light/gn/district');
+      return { block, dKey };
+    }
+    function buildTargetUrl(formCfg, entries, params) {
+      const target = new URL(formCfg.url);
+      if (!target.searchParams.get('usp')) target.searchParams.set('usp', 'pp_url');
+      const id = params.get('id') || '';
+      const districtLabel = formCfg.districtLabel || params.get('district') || '';
+      const gnLabel = buildGnLabel(params, formCfg);
+      if (id) target.searchParams.set(entries.light, id);
+      if (districtLabel) target.searchParams.set(entries.district, districtLabel);
+      if (gnLabel) target.searchParams.set(entries.gn, gnLabel);
+      return target.toString();
+    }
+
+    const status = $('status');
+    const details = $('details');
+    const params = new URLSearchParams(location.search);
+    const debug = params.get('debug') === '1';
+
+    try {
+      status.textContent = 'Loading configuration…';
+      const res = await fetch(CONFIG_URL + '?t=' + nowTs(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const cfg = await res.json();
+
+      const { block, dKey } = pickConfig(cfg, params.get('district'));
+      const url = buildTargetUrl(block, block.entries, params);
+
+      if (debug) {
+        status.innerHTML = '<span class="ok">Debug mode:</span> not redirecting.';
+        details.textContent =
+          'District key: ' + dKey + '\n' +
+          'Form URL: ' + block.url + '\n' +
+          'Entries: ' + JSON.stringify(block.entries) + '\n' +
+          'Redirect URL:\n' + url + '\n\n' +
+          'Query received: ' + location.search;
+        show('details');
+      } else {
+        status.textContent = 'Redirecting to the complaint form…';
+        window.location.replace(url);
+      }
+    } catch (err) {
+      status.innerHTML = '<span class="err">Cannot redirect</span>';
+      details.textContent = String(err && err.message ? err.message : err);
+      show('details');
+      console.error(err);
+    }
+  })();
+  </script>
+</body>
+</html>
